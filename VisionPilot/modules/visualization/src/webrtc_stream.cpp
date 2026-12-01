@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <tuple>
 #include <thread>
 #include <mutex>
 #include <vector>
@@ -125,8 +126,11 @@ namespace visualization
         // Helper func to initialize GStreamer once (thread-safe)
         void init_gstreamer_once()
         {
+            // MISRA Rule 6.7.1: process-wide one-time init flag for gst_init() (deviation below).
+            // codeql::misra_deviation_next_line(misra-6-7-1-gstreamer-once)
             static std::once_flag once;
-            std::call_once(once, []()
+            // MISRA Rule 15.1.3: [&] instead of [] avoids the implicit function-pointer conversion; nothing is captured.
+            std::call_once(once, [&]()
             {
                 gst_init(nullptr, nullptr);
             });
@@ -448,7 +452,7 @@ namespace visualization
             boost::system::error_code ec;
 
             acceptor->non_blocking(true);
-            acceptor->accept(socket, ec);
+            std::ignore = acceptor->accept(socket, ec);
 
             if (ec == boost::asio::error::would_block)
             {
@@ -499,7 +503,7 @@ namespace visualization
             res.prepare_payload();
 
             http::write(socket, res, ec);
-            socket.shutdown(tcp::socket::shutdown_send, ec);
+            std::ignore = socket.shutdown(tcp::socket::shutdown_send, ec);
         }
         catch (const std::exception& e)
         {
@@ -667,8 +671,8 @@ namespace visualization
         if (acceptor != nullptr)
         {
             boost::system::error_code ec;
-            acceptor->cancel(ec);
-            acceptor->close(ec);
+            std::ignore = acceptor->cancel(ec);
+            std::ignore = acceptor->close(ec);
         }
 
         if (accept_thread.joinable())

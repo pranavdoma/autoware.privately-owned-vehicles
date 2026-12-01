@@ -31,8 +31,23 @@ set(BUILD_TESTING OFF CACHE BOOL "Build the testing tree")
 # GPU support
 option(GPU "Enable GPU support" ON)
 
-# ROS2 packages
-option(ENABLE_ROS2_INTERFACE "Enable ROS2 support" OFF)
+# colcon sets the COLCON environment variable. A colcon build is a ROS 2 build:
+# it turns on the ROS 2 interface and uses the Eigen that rosdep installs
+# (libeigen3-dev). A plain CMake build keeps the ROS 2 interface off and
+# downloads Eigen 5.0.0.
+if(DEFINED ENV{COLCON})
+    set(COLCON_BUILD ON)
+else()
+    set(COLCON_BUILD OFF)
+endif()
+
+# ROS 2 packages
+option(ENABLE_ROS2_INTERFACE "Enable ROS 2 support" ${COLCON_BUILD})
+message(STATUS "ROS 2 interface: ${ENABLE_ROS2_INTERFACE}")
+
+# Eigen
+option(USE_SYSTEM_EIGEN "Use the installed Eigen instead of downloading Eigen 5.0.0" ${COLCON_BUILD})
+message(STATUS "System Eigen: ${USE_SYSTEM_EIGEN}")
 
 # Radar packages
 option(ENABLE_RADAR_INTERFACE "Enable Radar support" OFF)
@@ -53,7 +68,27 @@ add_custom_target(generate_config ALL
         COMMAND Python3::Interpreter
         ${CMAKE_SOURCE_DIR}/scripts/find_homography_C_matrix.py
         --output ${CMAKE_BINARY_DIR}/config/homography_C_matrix.yaml
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/scripts
 )
+
+# ONNX Runtime: pass -DONNXRUNTIME_ROOT=<path>, for example for a GPU build.
+# Without it, the CPU build from the onnxruntime_vendor ROS package is used.
+if(ONNXRUNTIME_ROOT)
+    get_filename_component(ONNXRUNTIME_ROOT "${ONNXRUNTIME_ROOT}" ABSOLUTE BASE_DIR "${CMAKE_BINARY_DIR}")
+    add_library(onnxruntime::onnxruntime SHARED IMPORTED)
+    set_target_properties(onnxruntime::onnxruntime PROPERTIES
+            IMPORTED_LOCATION ${ONNXRUNTIME_ROOT}/lib/libonnxruntime.so
+            INTERFACE_INCLUDE_DIRECTORIES ${ONNXRUNTIME_ROOT}/include
+    )
+else()
+    find_package(onnxruntime_vendor QUIET)
+    if(NOT onnxruntime_vendor_FOUND)
+        message(FATAL_ERROR
+            "ONNX Runtime not found. Pass -DONNXRUNTIME_ROOT=<path/to/onnxruntime>, "
+            "or build in a ROS 2 environment that has the onnxruntime_vendor package.")
+    endif()
+    message(STATUS "ONNX Runtime: CPU build from onnxruntime_vendor (${onnxruntime_vendor_DIR})")
+endif()
 
 # Modules
 add_subdirectory(modules/logging)

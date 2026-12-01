@@ -46,6 +46,7 @@ struct Config {
     double L;
 
     bool visualization_on = false;
+    bool debug_on = false;
     bool webrtc_on = false;
     int webrtc_port;
 

@@ -1,12 +1,25 @@
+# cspell:ignore RUNPATH dtags gdal miniforge shlib
 add_executable(VisionPilot
         vision_pilot.cpp
 )
 
+target_compile_definitions(VisionPilot PRIVATE BUILD_TESTING=$<BOOL:${BUILD_TESTING}>)
+target_compile_definitions(VisionPilot PRIVATE ENABLE_ROS2_INTERFACE=$<BOOL:${ENABLE_ROS2_INTERFACE}>)
+
 set_target_properties(VisionPilot PROPERTIES
-        BUILD_RPATH "${ONNXRUNTIME_ROOT}/lib"
         INSTALL_RPATH "/usr/share/visionpilot/onnxruntime/lib"
         BUILD_WITH_INSTALL_RPATH FALSE
 )
+
+if(ONNXRUNTIME_ROOT)
+    set_target_properties(VisionPilot PROPERTIES BUILD_RPATH "${ONNXRUNTIME_ROOT}/lib")
+    # Write DT_RPATH, not DT_RUNPATH. The loader reads DT_RPATH before
+    # LD_LIBRARY_PATH. In a sourced ROS 2 shell, onnxruntime_vendor puts its own
+    # ONNX Runtime library on LD_LIBRARY_PATH. With DT_RUNPATH, that library
+    # replaces the ONNX Runtime from ONNXRUNTIME_ROOT, and VisionPilot stops at
+    # start with "version `VERS_<x.y.z>' not found".
+    target_link_options(VisionPilot PRIVATE "LINKER:--disable-new-dtags")
+endif()
 
 add_dependencies(VisionPilot generate_config)
 
@@ -21,7 +34,6 @@ if (ENABLE_ROS2_INTERFACE)
 
     target_link_libraries(VisionPilot PUBLIC rclcpp::rclcpp)
     target_link_libraries(VisionPilot PRIVATE camera_ros2_interface vehicle_ros2_interface)
-    target_compile_definitions(VisionPilot PRIVATE ENABLE_ROS2_INTERFACE)
 endif ()
 
 target_link_libraries(VisionPilot
@@ -76,6 +88,8 @@ install(DIRECTORY "${CMAKE_SOURCE_DIR}/modules/models/weights/"
         PATTERN "trt_cache" EXCLUDE
 )
 
-install(DIRECTORY "${CMAKE_SOURCE_DIR}/onnxruntime/"
-        DESTINATION "share/visionpilot/onnxruntime"
-)
+if(ONNXRUNTIME_ROOT)
+    install(DIRECTORY "${ONNXRUNTIME_ROOT}/"
+            DESTINATION "share/visionpilot/onnxruntime"
+    )
+endif()

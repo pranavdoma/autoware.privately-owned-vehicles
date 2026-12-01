@@ -33,8 +33,8 @@ namespace visionpilot::models
             std::vector<float> out(CHW_SIZE);
             for (int c = 0; c < 3; ++c)
             {
-                // MISRA 4.1.3 justified: c in [0, 2] (loop bound), so c * NET_H * NET_W <= 2 * 512 * 1024
-                // = 1 048 576, far below INT_MAX. CodeQL loses the loop bound (unreachable-code false positive).
+                // MISRA Rule 4.1.3: c in [0, 2], so c * NET_H * NET_W <= 2 * NET_H * NET_W (deviation below).
+                // codeql::misra_deviation_next_line(misra-4-1-3-chw-loop-bound)
                 float* dst = out.data() + c * NET_H * NET_W;
                 // const float* src = reinterpret_cast<const float*>(ch[c].data);
                 const float* src = ch[static_cast<std::size_t>(c)].ptr<float>(0);
@@ -43,7 +43,6 @@ namespace visionpilot::models
                     dst[i] = (src[i] - MEAN[c]) / STD[c];
                 }
             }
-
             return out;
         }
 
@@ -58,11 +57,12 @@ namespace visionpilot::models
             std::vector<float> out(CHW_SIZE);
             for (int c = 0; c < 3; ++c)
             {
-                // MISRA 4.1.3 justified: c in [0, 2] (loop bound), so c * NET_H * NET_W <= 2 * 512 * 1024
-                // = 1 048 576, far below INT_MAX. CodeQL loses the loop bound (unreachable-code false positive).
+                // MISRA Rule 4.1.3: c in [0, 2], so c * NET_H * NET_W <= 2 * NET_H * NET_W (deviation below).
+                // codeql::misra_deviation_begin(misra-4-1-3-chw-loop-bound)
                 static_cast<void>(std::copy_n(ch[static_cast<std::size_t>(c)].ptr<float>(0),
-                                              NET_H * NET_W,
-                                              out.data() + (c * NET_H * NET_W)));
+                                NET_H * NET_W,
+                                out.data() + (c * NET_H * NET_W)));
+                // codeql::misra_deviation_end(misra-4-1-3-chw-loop-bound)
             }
 
             return out;
@@ -92,8 +92,8 @@ namespace visionpilot::models
     void LatencyStats::print() const
     {
         const double total = pre + wall;
-        VP_INFO("Latency  pre=%.1f ms  AD=%.1f ms  AS=%.1f ms  ASp=%.1f ms  "
-                "parallel=%.1f ms  wall=%.1f ms  %.0f fps",
+        logging::info("Latency  pre={:.1} ms  AD={:.1} ms  AS={:.1} ms  ASp={:.1} ms  "
+                "parallel={:.1} ms  wall={:.1} ms  {.0} fps",
                 pre, ad, as, asp, wall, total, total > 0 ? 1000.0 / total : 0.0);
     }
 
@@ -125,7 +125,7 @@ namespace visionpilot::models
         H.convertTo(H64, CV_64F);
 
         const int crop_top = compute_top_crop_2_1(raw_size.height, raw_size.width);
-        const double crop_h = static_cast<double>(raw_size.height - crop_top);
+        const double crop_h = static_cast<double>(raw_size.height) - static_cast<double>(crop_top);
         const double sx = static_cast<double>(raw_size.width) / 1024.0;
         const double sy = crop_h / 512.0;
 
@@ -140,7 +140,7 @@ namespace visionpilot::models
         H64_inv.convertTo(H_world2resized_, CV_32F);
         lat_fusion_.set_H(H_resized_);
         long_fusion_.set_H(H_resized_);
-        VP_INFO("[Pipeline] H_resized set — raw=%dx%d  top_crop=%d  sx=%.4f sy=%.4f",
+        logging::info("[Pipeline] H_resized set — raw={}x{}  top_crop={}  sx={:.4} sy={:.4}",
                 raw_size.width, raw_size.height, crop_top, sx, sy);
     }
 

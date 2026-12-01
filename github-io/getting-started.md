@@ -31,9 +31,10 @@ sudo apt install -y \
   libsoup2.4-dev libjson-glib-dev
 ```
 
-You also need **ONNX Runtime**. Download a release for your platform from the
-[ONNX Runtime releases page]({{ site.links.onnxruntime_releases }}) and extract it - the path you
-extract it to is `<ONNX_RUNTIME_ROOT_PATH>` below.
+You also need **ONNX Runtime**. Download the [CPU package]({{ site.links.onnxruntime_nuget }}) or the
+[GPU package]({{ site.links.onnxruntime_nuget_gpu }}) from NuGet, because the GitHub releases of ONNX
+Runtime return 404 at the moment. The ["Get ONNX Runtime"]({{ site.links.onnxruntime_install }})
+section of the README shows the commands that make `<ONNX_RUNTIME_ROOT_PATH>` from the package.
 
 <div class="note" markdown="1">
 Pick the **GPU** ONNX Runtime build if you intend to run with `engine.provider = cuda`, and the
@@ -79,8 +80,9 @@ The `VisionPilot` executable is written to the `build` directory.
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `ONNXRUNTIME_ROOT` | - | **Required.** Path to the extracted ONNX Runtime |
-| `ENABLE_ROS2_INTERFACE` | `OFF` | Build the ROS 2 camera/vehicle interfaces |
+| `ONNXRUNTIME_ROOT` | - | Path to the extracted ONNX Runtime. A relative path is resolved against the build directory. **Required** outside ROS 2. In a sourced ROS 2 environment that has the `onnxruntime_vendor` package (`ros-jazzy-onnxruntime-vendor` on Jazzy), the CPU build from that package is used when it is not set. Then set `engine.provider = cpu` in `config/vision_pilot.conf` |
+| `ENABLE_ROS2_INTERFACE` | `OFF`, `ON` in a colcon build | Build the ROS 2 camera/vehicle interfaces |
+| `USE_SYSTEM_EIGEN` | `OFF`, `ON` in a colcon build | Use the installed Eigen (`libeigen3-dev`, 3.4 on Ubuntu 24.04). When `OFF`, CMake downloads Eigen 5.0.0 |
 | `ENABLE_OCCUPANCY` | `OFF` | Build the Occupancy BEV visualisation window |
 | `GPU` | `ON` | Link the GPU execution provider; set `OFF` for a CPU-only package |
 
