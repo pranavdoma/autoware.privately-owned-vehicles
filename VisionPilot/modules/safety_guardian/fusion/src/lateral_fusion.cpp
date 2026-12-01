@@ -1,5 +1,6 @@
 #include <fusion/lateral_fusion.hpp>
-#include "fusion_log.hpp"
+#include "fusion_format.hpp"
+#include <logging/logger.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -174,7 +175,7 @@ LateralFusionEstimate LateralFusion::update(
         os << " | Fused CTE=" << fmt_fixed(est.cte_m, 2) << "m (" << fmt_fixed(est.cte_rate_mps, 2)
            << "m/s) yaw=" << fmt_fixed(est.yaw_rad, 3) << "rad (" << fmt_fixed(est.yaw_rate_rps, 3)
            << "rad/s) κ=" << fmt_fixed(est.curvature, 4);
-        detail::log_info(os.str());
+        logging::info("{}", os.str());
     }
 
     return est;
