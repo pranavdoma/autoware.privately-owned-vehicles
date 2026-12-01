@@ -144,6 +144,8 @@ std::vector<RadarCluster> cluster_radar(const std::vector<RadarPoint>& pts, floa
                 static_cast<void>(seeds.insert(seeds.end(), expanded.begin(), expanded.end()));
             }
         }
+        // MISRA Rule 4.1.3: incremented at most once per point, so cluster_id <= n (deviation).
+        // codeql::misra_deviation_next_line(misra-4-1-3-radar-cluster-id)
         ++cluster_id;
     }
 
