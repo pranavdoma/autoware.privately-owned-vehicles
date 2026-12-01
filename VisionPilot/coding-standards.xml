@@ -53,5 +53,19 @@
       <scope>Start-up / initialisation code in any module, at sites marked with this code identifier only. Not applicable to code executed in the per-frame processing loop.</scope>
       <code-identifier>misra-21-6-1-startup-alloc</code-identifier>
     </deviations-entry>
+    <deviations-entry>
+      <rule-id>RULE-4-1-3</rule-id>
+      <query-id>cpp/misra/signed-integer-overflow</query-id>
+      <justification>Tool false positive. In cluster_radar(), ++cluster_id runs at most once per iteration of the loop over the n radar points (only after point i is labelled as a new core point), so cluster_id &lt;= n. n is the std::int32_t point count of one radar scan, so the increment cannot overflow. CodeQL does not relate the counter to the loop bound.</justification>
+      <scope>modules/safety_guardian/fusion/src/radar_association.cpp, ++cluster_id in cluster_radar() only.</scope>
+      <code-identifier>misra-4-1-3-radar-cluster-id</code-identifier>
+    </deviations-entry>
+    <deviations-entry>
+      <rule-id>RULE-4-1-3</rule-id>
+      <query-id>cpp/misra/signed-integer-overflow</query-id>
+      <justification>Tool false positive. In LongitudinalFusion::note_candidate(), pending_hits_ is reset to 0 as soon as it reaches cfg_.confirm_frames (and on every reset path), so it is always below confirm_frames when ++pending_hits_ executes. The result is therefore at most confirm_frames, a std::int32_t configuration value (default 2), and cannot overflow.</justification>
+      <scope>modules/safety_guardian/fusion/src/longitudinal_fusion.cpp, ++pending_hits_ in note_candidate() only.</scope>
+      <code-identifier>misra-4-1-3-cipo-pending-hits</code-identifier>
+    </deviations-entry>
   </deviations>
 </codingstandards>
