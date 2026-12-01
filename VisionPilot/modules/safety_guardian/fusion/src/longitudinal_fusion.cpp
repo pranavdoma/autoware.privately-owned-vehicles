@@ -425,6 +425,8 @@ bool LongitudinalFusion::same_candidate(float a, float b) const
 bool LongitudinalFusion::note_candidate(float dist_m)
 {
     if ((pending_hits_ > 0) && same_candidate(dist_m, pending_dist_m_)) {
+        // MISRA Rule 4.1.3: pending_hits_ < confirm_frames here, so the result is <= confirm_frames (deviation).
+        // codeql::misra_deviation_next_line(misra-4-1-3-cipo-pending-hits)
         ++pending_hits_;
     } else {
         pending_hits_ = 1;
