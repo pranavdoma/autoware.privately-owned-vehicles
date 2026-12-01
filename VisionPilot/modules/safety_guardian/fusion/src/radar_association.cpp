@@ -1,5 +1,6 @@
 #include <fusion/longitudinal_fusion.hpp>
-#include "fusion_log.hpp"
+#include "fusion_format.hpp"
+#include <logging/logger.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -365,7 +366,7 @@ LongitudinalFusion::select_cipo(const std::vector<models::Detection>& dets) cons
                << fmt_fixed(d.x2, 0) << ',' << fmt_fixed(d.y2, 0)
                << ")  bottom-center=(" << fmt_fixed(cx, 0) << ',' << fmt_fixed(d.y2, 0)
                << ") → " << fmt_fixed(dist, 1) << " m";
-            detail::log_info(os.str());
+            logging::info("{}", os.str());
         }
         if ((d.class_id == 1) && (dist < best_l1)) best_l1 = dist;
         if ((d.class_id == 2) && (dist < best_l2)) best_l2 = dist;
