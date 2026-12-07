@@ -55,7 +55,7 @@ namespace visionpilot::engine
         static_cast<void>(opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_DISABLE_ALL));
 
         logging::info("[OnnxEngine] Creating CPU session → {}", model_path.c_str());
-        return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts);
+        return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts); // misra-21-6-1-startup-alloc
     }
 
     // ─── CUDA ────────────────────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ namespace visionpilot::engine
 
         logging::info("[OnnxEngine] Creating CUDA session (device {}) → {}",
                 cfg_.device_id, model_path.c_str());
-        return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts);
+        return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts); // misra-21-6-1-startup-alloc
     }
 
     // ─── TensorRT ────────────────────────────────────────────────────────────────
@@ -82,13 +82,13 @@ namespace visionpilot::engine
         const std::string& cache_prefix) const
     {
         std::error_code ec;
-        const bool created = std::filesystem::create_directories(cfg_.cache_dir, ec);
+        const bool created = std::filesystem::create_directories(cfg_.cache_dir, ec); // misra-21-6-1-startup-alloc
         if (ec)
         {
             logging::error("[OnnxEngine] Cannot create TRT cache directory {}: {}",
                      cfg_.cache_dir.c_str(), ec.message().c_str());
-            throw std::filesystem::filesystem_error(
-                "create_directories", std::filesystem::path(cfg_.cache_dir), ec);
+            throw std::filesystem::filesystem_error( // misra-21-6-1-startup-alloc
+                "create_directories", std::filesystem::path(cfg_.cache_dir), ec); // misra-21-6-1-startup-alloc
         }
         if (created)
         {
@@ -102,14 +102,14 @@ namespace visionpilot::engine
         OrtTensorRTProviderOptionsV2* trt_opts = nullptr;
         Ort::ThrowOnError(api.CreateTensorRTProviderOptions(&trt_opts));
 
-        const std::string fp16_flag = (cfg_.precision == "fp16") ? "1" : "0";
-        const std::string device_str = std::to_string(cfg_.device_id);
-        const std::string ws_str = std::to_string(
+        const std::string fp16_flag = (cfg_.precision == "fp16") ? "1" : "0"; // misra-0-1-1-observed-object misra-21-6-1-startup-alloc
+        const std::string device_str = std::to_string(cfg_.device_id); // misra-0-1-1-observed-object
+        const std::string ws_str = std::to_string( // misra-0-1-1-observed-object
             static_cast<size_t>(cfg_.workspace_gb * 1024.0 * 1024.0 * 1024.0));
         // Per-model prefix lets each model cache its own TRT engine file
-        const std::string full_prefix = cache_prefix + cfg_.precision + "_";
+        const std::string full_prefix = cache_prefix + cfg_.precision + "_"; // misra-0-1-1-observed-object
 
-        const std::vector<const char*> keys = {
+        const std::vector<const char*> keys = { // misra-0-1-1-observed-object misra-21-6-1-startup-alloc
             "device_id",
             "trt_max_workspace_size",
             "trt_fp16_enable",
@@ -121,7 +121,7 @@ namespace visionpilot::engine
             "trt_builder_optimization_level",
             "trt_min_subgraph_size",
         };
-        const std::vector<const char*> vals = {
+        const std::vector<const char*> vals = { // misra-0-1-1-observed-object misra-21-6-1-startup-alloc
             device_str.c_str(),
             ws_str.c_str(),
             fp16_flag.c_str(),
@@ -150,6 +150,6 @@ namespace visionpilot::engine
                 cfg_.precision.c_str(), cfg_.device_id,
                 full_prefix.c_str(), model_path.c_str());
 
-        return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts);
+        return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts); // misra-21-6-1-startup-alloc
     }
 } // namespace visionpilot::engine
