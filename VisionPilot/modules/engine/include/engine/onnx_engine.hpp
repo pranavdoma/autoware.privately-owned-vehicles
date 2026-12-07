@@ -2,6 +2,7 @@
 #define VISIONPILOT_ONNX_ENGINE_HPP
 
 #include <onnxruntime_cxx_api.h>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <logging/logger.hpp>
@@ -22,7 +23,7 @@ namespace visionpilot::engine
         double workspace_gb = 1.0;
 
         // GPU device index (cuda and tensorrt)
-        int device_id = 0;
+        std::int32_t device_id = 0;
     };
 
     // OnnxEngine owns the ORT environment and carries execution-provider config.
