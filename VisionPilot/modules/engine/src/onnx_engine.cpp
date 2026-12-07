@@ -14,10 +14,10 @@ namespace visionpilot::engine
           , cfg_(cfg)
     {
         if (cfg_.provider == "cuda")
-            logging::info("[OnnxEngine] provider={}  device={}", cfg_.provider.c_str(), cfg_.device_id);
+            logging::info("[OnnxEngine] provider={}  device={}", cfg_.provider.c_str(), static_cast<int>(cfg_.device_id));
         else if (cfg_.provider == "tensorrt")
             logging::info("[OnnxEngine] provider={}  device={}  precision={}  workspace={:.1}GB  cache={}",
-                cfg_.provider.c_str(), cfg_.device_id, cfg_.precision.c_str(),
+                cfg_.provider.c_str(), static_cast<int>(cfg_.device_id), cfg_.precision.c_str(),
                 cfg_.workspace_gb, cfg_.cache_dir.c_str());
         else
             logging::info("[OnnxEngine] provider={}", cfg_.provider.c_str());
@@ -67,11 +67,11 @@ namespace visionpilot::engine
         static_cast<void>(opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL));
 
         OrtCUDAProviderOptions cuda_opts{};
-        cuda_opts.device_id = cfg_.device_id;
+        cuda_opts.device_id = static_cast<int>(cfg_.device_id);
         static_cast<void>(opts.AppendExecutionProvider_CUDA(cuda_opts));
 
         logging::info("[OnnxEngine] Creating CUDA session (device {}) → {}",
-                cfg_.device_id, model_path.c_str());
+                static_cast<int>(cfg_.device_id), model_path.c_str());
         return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts); // misra-21-6-1-startup-alloc
     }
 
@@ -103,7 +103,7 @@ namespace visionpilot::engine
         Ort::ThrowOnError(api.CreateTensorRTProviderOptions(&trt_opts));
 
         const std::string fp16_flag = (cfg_.precision == "fp16") ? "1" : "0"; // misra-0-1-1-observed-object misra-21-6-1-startup-alloc
-        const std::string device_str = std::to_string(cfg_.device_id); // misra-0-1-1-observed-object
+        const std::string device_str = std::to_string(static_cast<int>(cfg_.device_id)); // misra-0-1-1-observed-object
         const std::string ws_str = std::to_string( // misra-0-1-1-observed-object
             static_cast<size_t>(cfg_.workspace_gb * 1024.0 * 1024.0 * 1024.0));
         // Per-model prefix lets each model cache its own TRT engine file
@@ -141,13 +141,13 @@ namespace visionpilot::engine
 
         // CUDA fallback for any subgraph TRT cannot handle
         OrtCUDAProviderOptions cuda_opts{};
-        cuda_opts.device_id = cfg_.device_id;
+        cuda_opts.device_id = static_cast<int>(cfg_.device_id);
         static_cast<void>(opts.AppendExecutionProvider_CUDA(cuda_opts));
 
         api.ReleaseTensorRTProviderOptions(trt_opts);
 
         logging::info("[OnnxEngine] Creating TensorRT session ({}, device {}, prefix={}) → {}",
-                cfg_.precision.c_str(), cfg_.device_id,
+                cfg_.precision.c_str(), static_cast<int>(cfg_.device_id),
                 full_prefix.c_str(), model_path.c_str());
 
         return std::make_unique<Ort::Session>(env_, model_path.c_str(), opts); // misra-21-6-1-startup-alloc
